@@ -1,53 +1,71 @@
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-//Adhithi Uppalapati, Hansika Ventrapragada, December Fourth
-public class decemberFourthQuiz{
+import java.util.concurrent.*;
 
-	public static void main(String[] args) {
-	    String[] files = {"willyShakesThatTooFastTooFurious.txt", "willyShakesThat.txt"};
-	    long startTime = System.currentTimeMillis();
+// Adhithi Uppalapati, Hansika Ventrapragada, December Fourth
+// Hansika forked it
+public class decemberFourthQuiz {
 
-	    for (String fileName : files) {
-	        try {
-	            // Read entire file
-	            BufferedReader reader = new BufferedReader(new FileReader(fileName));
-	            String line;
-	            String allText = ""; // inefficient concatenation
 
-	            while ((line = reader.readLine()) != null) {
-	                // Convert line to uppercase inefficiently
-	                String upperLine = "";
-	                for (int i = 0; i < line.length(); i++) {
-	                    char c = line.charAt(i);
-	                    // manually convert lowercase letters
-	                    if (c >= 'a' && c <= 'z') {
-	                        c = (char) (c - 32);
-	                    }
-	                    // append to new string each time
-	                    upperLine = upperLine + c;
-	                }
-	                // append to total string inefficiently
-	                allText = allText + upperLine + "\n";
-	            }
+    public static void main(String[] args) {
+        String[] files = {"willyShakesThatTooFastTooFurious.txt", "willyShakesThat.txt"};
+        long startTime = System.currentTimeMillis();
 
-	            reader.close();
+        // Create a fixed thread pool with 2 threads (one for each file)
+        ExecutorService executor = Executors.newFixedThreadPool(2);
 
-	            // Optionally write back to new file
-	            String outputFileName = "CAP_" + fileName;
-	            BufferedWriter writer = new BufferedWriter(new FileWriter(outputFileName));
-	            writer.write(allText);
-	            writer.close();
+        for (int i = 0; i < files.length; i++) {
+            final String fileName = files[i]; // must be final for anonymous class
+            executor.submit(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        // Read entire file
+                        BufferedReader reader = new BufferedReader(new FileReader(fileName));
+                        String line;
+                        String allText = ""; // inefficient concatenation
 
-	            System.out.println(fileName + " processed, saved as " + outputFileName);
+                        while ((line = reader.readLine()) != null) {
+                            // Convert line to uppercase inefficiently
+                            String upperLine = "";
+                            for (int j = 0; j < line.length(); j++) {
+                                char c = line.charAt(j);
+                                if (c >= 'a' && c <= 'z') {
+                                    c = (char) (c - 32);
+                                }
+                                upperLine = upperLine + c;
+                            }
+                            allText = allText + upperLine + "\n";
+                        }
 
-	        } catch (IOException e) {
-	            System.out.println("Error processing file: " + fileName);
-	            e.printStackTrace();
-	        }
-	    }
+                        reader.close();
 
-	    long endTime = System.currentTimeMillis();
-	    System.out.println("Total processing time: " + (endTime - startTime) + " milliseconds");
-}
+                        // Write back to new file
+                        String outputFileName = "CAP_" + fileName;
+                        BufferedWriter writer = new BufferedWriter(new FileWriter(outputFileName));
+                        writer.write(allText);
+                        writer.close();
+
+                        System.out.println(fileName + " processed, saved as " + outputFileName);
+
+                    } catch (IOException e) {
+                        System.out.println("Error processing file: " + fileName);
+                        e.printStackTrace();
+                    }
+                }
+            });
+        }
+
+        // Shutdown executor and wait for tasks to finish
+        executor.shutdown();
+        try {
+            executor.awaitTermination(Long.MAX_VALUE, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        long endTime = System.currentTimeMillis();
+        System.out.println("Total processing time: " + (endTime - startTime) + " milliseconds");
+    }
+
+
 }
